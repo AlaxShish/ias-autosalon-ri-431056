@@ -1,0 +1,109 @@
+{
+  "P01": [
+    401,
+    401,
+    401
+  ],
+  "P02": "401",
+  "P03": "422",
+  "P04": [
+    206,
+    366723000
+  ],
+  "P05": {
+    "other_rows": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sales": 67,
+    "leads": 200
+  },
+  "P06": {
+    "other_rows": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sales": 69,
+    "leads": 200
+  },
+  "P07": {
+    "other_rows": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sales": 70,
+    "leads": 200
+  },
+  "P08": "42501",
+  "P09": "42501",
+  "P10": "42501",
+  "P11": "42501",
+  "P12": "42501",
+  "P13": "42501",
+  "P14": [
+    206,
+    366723000
+  ],
+  "P15": [
+    206,
+    366723000
+  ],
+  "P16": [
+    [
+      "loader",
+      "ok",
+      null
+    ],
+    [
+      "loader",
+      "error",
+      "ForeignKeyViolation"
+    ],
+    [
+      "loader",
+      "error",
+      "ValueError"
+    ],
+    [
+      "loader",
+      "ok",
+      null
+    ]
+  ],
+  "P17": [
+    206,
+    366723000
+  ],
+  "P18": "client_id, vin absent",
+  "P19": 34,
+  "P20": 3,
+  "P21": "no further Sales requests",
+  "P22": [
+    206,
+    366723000
+  ],
+  "P23": [
+    [
+      "loader",
+      "ok",
+      null
+    ],
+    [
+      "loader",
+      "error",
+      "RuntimeError"
+    ],
+    [
+      "loader",
+      "error",
+      "HTTPError"
+    ]
+  ],
+  "P24": "42501"
+}
