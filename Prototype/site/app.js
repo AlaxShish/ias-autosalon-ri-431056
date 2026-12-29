@@ -17,16 +17,17 @@ const paths={
 const icon=k=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 for(const [id,k] of [['reload','reload'],['export','download'],['demo','demo'],['stop','stop']])$(id).innerHTML=icon(k)+$(id).textContent;
 const fmt=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d}), money=n=>fmt(n)+' ₽', sum=a=>a.reduce((s,r)=>s+r[5],0), ticket=a=>a.length?fmt(sum(a)/a.length,2)+' ₽':'—';
-const periods=[['Сентябрь – ноябрь','09-01','11-30'],['Сентябрь','09-01','09-30'],['Октябрь','10-01','10-31'],['Ноябрь','11-01','11-30']];
-const dates=d=>d?d.slice(8)+'.'+d.slice(5,7)+'.2026':'—',day=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10);
-const pages={overview:'Обзор продаж',deals:'Договоры',queue:'К выдаче',team:'Менеджеры',log:'Журнал загрузок'};
+const oldPeriods=[['Сентябрь – ноябрь','09-01','11-30'],['Сентябрь','09-01','09-30'],['Октябрь','10-01','10-31'],['Ноябрь','11-01','11-30']];
+const dates=d=>d?d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4):'—',day=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10);
+paths.orders='M4 5h16v16H4z M8 3h8v4H8z M8 12h8 M8 16h6';
+const pages={overview:'Обзор продаж',orders:'Заказы',deals:'Договоры',queue:'К выдаче',team:'Менеджеры',log:'Журнал загрузок'};
 const colors=['#356ef0','#13b59c','#9164ef','#ed942c'];
 let data,role='',page='overview',period=0,branch=0,manager=0,metric=0,search='',fileRows=[],busy=false,timer;
 const $body=$('body');
 async function api(path,method='GET',body){
  const r=await fetch('/api/'+path,{method,body:body?JSON.stringify(body):undefined,headers:{'Content-Type':'application/json','X-IAS':'local'}});
  if([401,403].includes(r.status)&&path!=='login')lockUI();
- if(!r.ok)throw Error('Сервер вернул код '+r.status);
+ if(!r.ok){const msg=await r.json().catch(()=>({}));throw Error(r.status===401?'Сервер вернул код 401':typeof msg.detail==='string'?msg.detail:'Проверьте поля и подключение к серверу.')}
  return r.json()
 }
 function toast(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4000)}
@@ -67,7 +68,7 @@ function conversion(start,end){
 }
 function render(){
  if(!data)return;
- const duty=role==='duty';
+ const duty=role==='duty';$('newOrder').style.display=duty?'none':'flex';
  $('title').textContent=pages[page];
  $('avatar').textContent=duty?'ИТ':role==='director'?'ДС':['','Ц','С','Ю'][+role.at(-1)];
  $('nav').innerHTML=Object.entries(pages).filter(([k])=>duty===(k==='log')).map(([k,t])=>`<button class="${k===page?'active':''}" data-page="${k}">${icon(k)}${t}</button>`).join('');
@@ -79,16 +80,23 @@ function render(){
  fileRows=[head,...log];
  $body.innerHTML=cards([['log','Последний запуск',log[0][3]==='ok'?'Успешно':'Ошибка','№ '+log[0][0]],['clock','Возраст среза',fmt(data.age,1)+' мин','С последней загрузки'],['ok','Успешно',ok,'Из '+log.length+' запусков'],['err','Ошибки',log.length-ok,'Включая тестовые отказы']])+`<div class="box"><h2>История ETL</h2><p>До 50 последних запусков · Екатеринбург · автоматическое обновление каждые 10 секунд</p>${table(head,log.map(([i,d,u,s,e,t])=>[i,d,u,`<span class="pill ${s==='ok'?'':'bad'}">${s==='ok'?'Успешно':'Ошибка'}</span>`,e,t]))}</div>`;return
  }
+ if(page==='orders'){orderList();return}
  const B=Object.fromEntries(data.branches);
  const managers=[...new Set(data.deals.filter(r=>!branch||branch===r[1]).map(r=>r[2]))].sort();
- const [,from,to]=periods[period],start='2026-'+from,end='2026-'+to;
- $('filters').innerHTML=select('period','date',periods.map(([s],i)=>[i,s+' 2026']),period)+select('branch','team',role==='director'?[[0,'Все филиалы'],...data.branches]:data.branches,branch,role!=='director')+select('manager','user',[[0,'Все менеджеры'],...managers.map(n=>[n,'М'+n])],manager)+'<button id="clear">Сбросить</button>';
- const a=data.deals.filter(r=>(!branch||r[1]===branch)&&(!manager||r[2]===manager));
+ const periods=[['Весь период','2026-09-01',data.today],...oldPeriods.map(([s,a,b])=>[s+' 2026','2026-'+a,'2026-'+b])];
+ for(let d='2026-12-01';d<=data.today;){
+   const next=day(d,32).slice(0,7)+'-01';
+   periods.push([new Date(d).toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}),d,next>data.today?data.today:day(next,-1)]);d=next
+ }
+ const [,start,end]=periods[period];
+ $('filters').innerHTML=select('period','date',periods.map(([s],i)=>[i,s]),period)+select('branch','team',role==='director'?[[0,'Все филиалы'],...data.branches]:data.branches,branch,role!=='director')+select('manager','user',[[0,'Все менеджеры'],...managers.map(n=>[n,'М'+n])],manager)+'<button id="clear">Сбросить</button>';
+ const byId=new Map(data.orders.map(o=>[o.id,o]));
+ const a=data.deals.filter(r=>(!byId.has(r[0])||byId.get(r[0]).created<=end)&&(!branch||r[1]===branch)&&(!manager||r[2]===manager));
  const sales=a.filter(r=>r[4]>=start&&r[4]<=end);
  const waiting=a.filter(r=>r[3]&&r[3]<=end&&(!r[4]||r[4]>end));
  const summary=cards([['queue','Выдано',sales.length,'Автомобилей за период'],['cash','Продажи',money(sum(sales)),'С учётом скидок'],['deals','Средний чек',ticket(sales),'На одну выдачу'],['clock','К выдаче',waiting.length,'Оплачено на '+dates(end)]]);
  const head=['Менеджер','Филиал','Выдачи','Продажи, ₽','Средний чек, ₽'];
- const rows=managers.filter(m=>!manager||m===manager).map(m=>{let s=sales.filter(r=>r[2]===m);return ['М'+m,B[a.find(r=>r[2]===m)[1]],s.length,sum(s),s.length?fmt(sum(s)/s.length,2):'—']}).sort((a,b)=>b[3]-a[3]);
+ const rows=managers.filter(m=>!manager||m===manager).map(m=>{let s=sales.filter(r=>r[2]===m);return ['М'+m,B[data.deals.find(r=>r[2]===m)[1]],s.length,sum(s),s.length?fmt(sum(s)/s.length,2):'—']}).sort((a,b)=>b[3]-a[3]);
  const byManager=table(head,rows.map(([m,b,n,v,t])=>[m,b,n,fmt(v),t]));
  if(page==='overview'||page==='team'){
  fileRows=[head,...rows];
@@ -102,12 +110,12 @@ function render(){
  $body.innerHTML=summary+`<div class="box"><div class="row"><h2 id="count"></h2><input id="search" type="search" placeholder="№ договора" aria-label="Номер договора"></div><p>${q?'Оплаченные автомобили без выдачи на '+dates(end):'Все договоры на '+dates(end)+'. Продажи за период учитываются по дате выдачи.'}</p><div id="contracts"></div></div>`;
  $('search').value=search;
  function draw(){
- const list=(q?waiting:a).filter(r=>String(r[0]).includes(search.trim()));
+ const list=(q?waiting:a).slice().reverse().filter(r=>String(r[0]).includes(search.trim()));
  $('count').textContent=(q?'В очереди · ':'Договоров · ')+list.length;
  const names=['Договор','Филиал','Менеджер','Оплата','Выдача','Сумма, ₽','Статус'];
  const out=list.map(([id,b,m,p,d,v])=>[id,B[b],'М'+m,dates(p<=end?p:null),dates(d<=end?d:null),v,d&&d<=end?'Выдан':p&&p<=end?'К выдаче':'Нет оплаты']);
  fileRows=[names,...out];
- $('contracts').innerHTML=table(names,out.map(([id,b,m,p,d,v,s])=>['№ '+id,b,m,p,d,fmt(v),`<span class="pill ${s==='Выдан'?'':'warn'}">${s}</span>`]))
+ $('contracts').innerHTML=table(names,out.map(([id,b,m,p,d,v,s]) =>[byId.has(id)?'<button class="link" data-order="'+id+'">№ '+id+'</button>':'№ '+id,b,m,p,d,fmt(v),`<span class="pill ${s==='Выдан'?'':'warn'}">${s}</span>`]))
  }
  $('search').oninput=e=>{search=e.target.value;draw()};draw()
 }
@@ -175,4 +183,105 @@ setInterval(async()=>{
  if(!role||busy||document.hidden)return;
  try{const me=await api('me');if(me.role!==role){location.reload();return}if(role==='duty')load()}catch{lockUI()}
 },10000);
+
+
+// Операционный журнал. Ввод клиента экранируется до вывода в HTML.
+const esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const opts=a=>a.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
+const statusOf=o=>o.cancelled?'Отменён':o.delivered?'Выдан':o.paid?'Оплачен':'Новый';
+const buyer=o=>o.name||'Клиент № '+o.client;
+const badge=o=>`<span class="pill ${o.cancelled?'bad':o.delivered?'':o.paid?'warn':'blue'}">${statusOf(o)}</span>`;
+function orderList(){
+ const B=Object.fromEntries(data.branches);
+ const rows=data.orders;
+ const states=['Новый','Оплачен','Выдан','Отменён'];
+ const cardsData=states.map((s,i)=>[['deals','clock','ok','err'][i],['Новые','Оплачены','Выданы','Отменены'][i],rows.filter(o=>statusOf(o)===s).length,['Ожидают оплаты','Ожидают выдачи','Продажи завершены','Сохранены в истории'][i]]);
+ $body.innerHTML=cards(cardsData)+`<div class="box"><div class="row"><h2>Заказы с сайта</h2><div class="row"><select id="os" aria-label="Статус заказа">${opts(['Все статусы',...states].map(s=>[s,s]))}</select><input id="findOrder" type="search" placeholder="Номер, клиент, модель" aria-label="Поиск заказа"></div></div><p>Все даты · Для просмотра и изменения статуса откройте договор.</p><div id="orderRows"></div></div>`;
+ function draw(){
+  const q=$('findOrder').value.trim().toLowerCase();
+  const list=rows.filter(o=>(!$('os').selectedIndex||statusOf(o)===$('os').value)&&[o.id,buyer(o),o.model,B[o.branch]].join(' ').toLowerCase().includes(q));
+  const head=['Договор','Оформлен','Клиент','Автомобиль','Филиал','Менеджер','Сумма, ₽','Статус'];
+  fileRows=[head,...list.map(o=>[o.id,dates(o.created),buyer(o),o.model,B[o.branch],'М'+o.manager,o.price-o.discount,statusOf(o)])];
+  $('orderRows').innerHTML=rows.length?table([...head,''],list.map(o=>[`<button class="link" data-order="${o.id}">№ ${o.id}</button>`,dates(o.created),esc(buyer(o)),esc(o.model),B[o.branch],'М'+o.manager,fmt(o.price-o.discount),badge(o),`<button data-order="${o.id}">${o.published?'Открыть':'Обновить витрину'}</button>`])):`<div class="empty"><h2>Заказов пока нет</h2><p>Здесь появятся договоры, оформленные через сайт.<br>Исходные договоры доступны в разделе «Договоры».</p><button class="primary" data-create>Создать заказ</button></div>`;
+ }
+ $('os').onchange=draw;$('findOrder').oninput=draw;draw()
+}
+function orderDialog(title,html){
+ $('modalTitle').textContent=title;$('content').innerHTML=html+'<p id="orderError" role="alert"></p>';
+ if(!$('modal').open)$('modal').showModal()
+}
+async function createOrder(){
+ if(busy||!data)return;
+ const key=crypto.randomUUID();
+ let info;
+ try{info=await api('customers')}catch{toast('Не удалось получить справочники');return}
+ if(!role||!data)return;
+ orderDialog('Новый заказ',`<form id="orderForm">
+ <h3>Клиент</h3><div class="fields">
+ <label>Карточка клиента<select id="buyer">${opts([['','Зарегистрировать клиента'],...info.clients.map(([n,t])=>[n,'№ '+n+' · '+(t||'Клиент '+n)])])}</select></label>
+ <label>Канал обращения<select id="channel"><option>Салон</option><option>Сайт</option><option>Приложение</option></select></label>
+ <label>Имя и фамилия<input required minlength="2" maxlength="100" id="customerName" placeholder="Иван Петров"></label>
+ <label>Телефон<input type="tel" required maxlength="20" id="phone" placeholder="+7 900 000-00-00"></label></div>
+ <h3>Оформление договора</h3><div class="fields">
+ <label>Филиал<select id="office">${opts(data.branches)}</select></label>
+ <label>Менеджер<select id="seller"></select></label>
+ <label>Марка<select id="make">${opts(Object.keys(info.catalog).map(x=>[x,x]))}</select></label>
+ <label>Модель<select id="model"></select></label>
+ <label>Состояние<select id="used"><option value="0">Новый</option><option value="1">С пробегом</option></select></label>
+ <label>Дата оформления<input disabled value="${dates(data.today)}"></label>
+ <label>Цена, ₽<input id="price" type="number" min="1" max="1000000000" required></label>
+ <label>Скидка, ₽<input id="discount" type="number" min="0" value="0" required></label></div>
+ <div class="row amount"><span>К оплате</span><strong id="total"></strong></div>
+ <button type="submit" class="primary">Оформить договор</button></form>`);
+ const field=id=>$(id).value;
+ $('buyer').onchange=()=>{for(const id of ['phone','customerName']){const el=$(id);el.disabled=!!field('buyer');el.parentElement.hidden=el.disabled}};
+ if(branch&&role==='director'&&page!=='orders')$('office').value=branch;
+ $('office').onchange=()=>{let n=+field('office');$('seller').innerHTML=opts([n,n+3].map(x=>[x,'М'+x]))};
+ $('office').onchange();if(manager&&page!=='orders')$('seller').value=manager;
+ function total(){
+  let diff=+field('price')-field('discount');$('total').textContent=diff>0?money(diff):'Проверьте цену и скидку';
+  $('discount').max=+field('price')-1
+ }
+ $('price').oninput=$('discount').oninput=total;
+ $('model').onchange=()=>{$('price').value=info.catalog[field('make')][field('model')];total()};
+ $('make').onchange=()=>{$('model').innerHTML=opts(Object.keys(info.catalog[field('make')]).map(x=>[x,x]));$('model').onchange()};
+ $('make').onchange();
+ $('orderForm').onsubmit=e=>{
+  e.preventDefault();
+  mutate('orders',{key,client:field('buyer')===''?null:+field('buyer'),name:field('customerName'),phone:field('phone'),branch:+field('office'),manager:+field('seller'),brand:field('make'),model:field('model'),used:!!+field('used'),price:+field('price'),discount:+field('discount'),channel:field('channel')})
+ }
+}
+function orderDetail(id){
+ const o=data.orders.find(x=>x.id===id);if(!o)return;
+ const facts=[['Клиент',buyer(o)],['Телефон',o.phone||'Не указан'],['Канал',o.channel],['Филиал и менеджер',Object.fromEntries(data.branches)[o.branch]+' · М'+o.manager],['Цена',money(o.price)],['Скидка',money(o.discount)],['Оформлен',dates(o.created)],['Оплачен',dates(o.paid)],['Выдан',dates(o.delivered)]];
+ if(o.cancelled)facts.push(['Отменён',dates(o.cancelled)]);
+ const btn=(k,t,style='')=>`<button class="${style}" data-step="${k}" data-id="${id}">${t}</button>`;
+ orderDialog('Договор № '+id,`<div id="detail"><div class="row"><h2>${esc(o.model)} · ${o.used?'С пробегом':'Новый'}</h2>${badge(o)}</div>
+ ${facts.map(([t,v])=>`<div class="row fact"><span>${t}</span><b>${esc(v)}</b></div>`).join('')}
+ <div class="row amount"><span>Сумма договора</span><strong>${money(o.price-o.discount)}</strong></div>
+ <p>${!o.published?'Заказ сохранён. Публикация в Grafana ожидает повтора.':o.cancelled?'Заказ исключён из очереди и продаж.':o.delivered?'Автомобиль выдан. Сумма учтена в продажах.':o.paid?'Оплата подтверждена. Автомобиль в очереди на выдачу.':'Заказ создан. Подтвердите оплату после её получения.'}</p>
+ <div class="printBlock"><p>Учебная форма · АвтоСеть</p><p>Представитель салона ____________________</p><p>Покупатель ____________________</p></div><div class="row steps"><button id="printOrder">Печать</button>${!o.published?btn('sync','Обновить витрину','primary'):o.delivered||o.cancelled?'':btn('cancel','Отменить заказ','danger')+btn(o.paid?'deliver':'pay',o.paid?'Выдать автомобиль':'Подтвердить оплату','primary')}</div></div>`)
+}
+async function mutate(path,body){
+ if(busy)return;busy=true;
+ const buttons=[...document.querySelectorAll('dialog button')];buttons.forEach(b=>b.disabled=true);
+ $('orderError').textContent='Сохранение и обновление витрины…';
+ try{
+  const result=await api(path,'POST',body);
+  data=await api('view/'+role);reset();page='orders';render();orderDetail(result.id)
+ }catch(e){if($('orderError'))$('orderError').textContent=e.message+' Проверьте список заказов перед повтором.'}
+ finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||busy)return;
+ if(b.id==='printOrder')window.print();
+ if(b.hasAttribute('data-create'))createOrder();
+ if(b.dataset.order)orderDetail(+b.dataset.order);
+ const {step,id}=b.dataset;
+ if(step){
+ const text={pay:'Подтвердить полную оплату',deliver:'Подтвердить передачу автомобиля',cancel:'Отменить заказ (без автоматического возврата денег)'};
+ if(step==='sync'||confirm(text[step]+' по договору № '+id+'?'))mutate('orders/'+id+'/'+step)
+ }
+});
+
 start().catch(()=>lockUI());

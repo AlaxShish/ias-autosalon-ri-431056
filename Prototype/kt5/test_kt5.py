@@ -42,8 +42,12 @@ def run(demo=None, daily=None, store=None):
                                 password=passwords[user],autocommit=True)
         def source(name):return login(name,name+'_reader')
         def session(user):return stack.enter_context(login('mart',user))
+        if store:
+            import orders
+            orders.migrate(connect)
+            store.connect=connect
         crm=s.service(source,'crm',s.Lead)
-        sales=s.service(source,'sales',s.Deal)
+        sales=s.service(source,'sales',orders.WebDeal if store else s.Deal)
         @sales.get('/v2/branches',response_model=list[s.Branch])
         def branches(offset:int=s.Query(0,ge=0),limit:int=s.Query(100,ge=1,le=100)):
             with source('sales') as conn,conn.cursor(row_factory=s.dict_row) as cur:
@@ -92,11 +96,14 @@ def run(demo=None, daily=None, store=None):
         def reader(url,model):return s.read(url,model,clients[model])
         loader=session('loader');director=session('director');duty=session('duty')
         def publish(reader=reader,inject=False):
-            s.publish(loader,urls,reader=reader,inject=inject,with_directory=True)
+            if store:orders.sync_crm(connect)
+            s.publish(loader,urls,reader=reader,inject=inject,with_directory=True,
+                      order_sink=orders.save_orders if store else None)
         def totals():return director.execute('SELECT count(*),sum(net) FROM fact_sale').fetchone()
         if store:
             if store.fresh:
                 store.initialize(connect,publish)
+            elif orders.pending(connect):publish()
             return demo(admin,passwords,publish,totals,lambda action: store.change(connect,action))
         publish()
         check('P04',totals()==(206,366723000),totals())

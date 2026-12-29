@@ -151,11 +151,21 @@ def grafana(admin,passwords,keys):
                 call('datasources',dict(name='IAS',uid=ds['uid'],type=ds['type'],access='proxy',url='127.0.0.1:'+str(admin.info.port),user=user,
                  database='mart',isDefault=True,jsonData={'database':'mart','sslmode':'disable','postgresVersion':1700,'maxOpenConns':4},
                  secureJsonData={'password':passwords[user]}),org)
-            model=build(user)
+            model=build(user,orders=True)
             model['refresh']='10s'
             existing=call('search?type=dash-db',org=org)
             if not any(d.get('uid')==model['uid'] for d in existing):
                 call('dashboards/db',{'dashboard':model,'overwrite':False},org)
+            elif user!='duty':
+                previous=call('dashboards/uid/'+model['uid'],org=org)['dashboard']
+                if not any('fact_order' in target.get('rawSql','') for panel in previous['panels'] for target in panel.get('targets',[])):
+                    previous['time']=model['time']
+                    previous['refresh']='10s'
+                    for panel in previous['panels']:
+                        for target in panel.get('targets',[]):
+                            target['rawSql']=target.get('rawSql','').replace("::timestamptz AT TIME ZONE 'UTC'", "::timestamptz AT TIME ZONE 'Asia/Yekaterinburg'")
+                    previous['panels'].append(model['panels'][-1])
+                    call('dashboards/db',{'dashboard':previous,'overwrite':True},org)
             profiles[user]=dict(id=uid,org=org,path='/d/'+model['uid']+'/ias?orgId='+str(org))
 
             groups=call(f'users/{uid}/orgs')

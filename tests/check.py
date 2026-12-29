@@ -6,7 +6,7 @@ def data(table):
     with (base/'Materials/Data'/('mart_'+table+'.csv')).open(encoding='utf-8-sig') as f:
         return list(csv.DictReader(f,delimiter=';'))
 for f in base.rglob('*'):
-    if not f.is_file() or any(p.startswith('.') for p in f.relative_to(base).parts):continue
+    if not f.is_file() or f.name.startswith("~$") or any(p.startswith('.') for p in f.relative_to(base).parts):continue
     if f.suffix=='.py':compile(f.read_bytes(),str(f),'exec')
     if f.suffix=='.json':json.loads(f.read_text(encoding='utf-8-sig'))
     if f.suffix in ('.pptx','.docx'):

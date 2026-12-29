@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0,str(root.parent/'kt5'))
 sys.path.insert(0,str(root))
 import test_kt5 as lab
-import runtime,requests
+import runtime,requests,orders
 from pydantic import BaseModel,SecretStr
 from fastapi import Depends
 from fastapi.exceptions import RequestValidationError
@@ -108,6 +108,8 @@ def launch(admin,passwords,publish,totals,handover,gf,accounts):
     def me(user=Depends(current)):
         return {'role':user,'dashboard':gf+accounts[user]['path']}
 
+    orders.register(app,store.connect,publish,lock,current)
+
     @app.get('/api/view/{role}')
     def view(role:profiles,user=Depends(current)):
         if role!=user:raise HTTPException(403)
@@ -125,7 +127,11 @@ def launch(admin,passwords,publish,totals,handover,gf,accounts):
             leads=rows("""SELECT origin_id,channel,opened,EXISTS(SELECT FROM fact_sale s
                 WHERE s.lead_id=l.lead_id AND s.delivered BETWEEN l.opened AND l.opened+29)
                 FROM fact_lead l""") if role=='director' else []
-            return dict(deals=deals,branches=branches,leads=leads)
+            items=orders.listing(store.connect,user)
+            seen={i:(p,d,c) for i,p,d,c in rows('SELECT deal_id,paid,delivered,cancelled FROM fact_order')}
+            for item in items:
+                item['published']=seen.get(item['id'])==(item['paid'],item['delivered'],item['cancelled'])
+            return dict(deals=deals,branches=branches,leads=leads,orders=items,today=orders.today())
 
     @app.post('/api/demo/{action}')
     def demo(action:Literal['n','u','r','retry','error'],user=Depends(director)):

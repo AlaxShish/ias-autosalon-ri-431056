@@ -124,7 +124,7 @@ def service(connect,name,model):
             return cur.execute('SELECT * FROM api ORDER BY 1 LIMIT %s OFFSET %s',(limit,offset)).fetchall()
     return app
 
-def publish(db,urls,inject=False,reader=read,with_directory=False,calendar_start=date(2026,9,1)):
+def publish(db,urls,inject=False,reader=read,with_directory=False,calendar_start=date(2026,9,1),order_sink=None):
     started=datetime.now(timezone.utc)
     try:
         leads=reader(urls[0]+'/v1/crm',Lead)
@@ -134,12 +134,20 @@ def publish(db,urls,inject=False,reader=read,with_directory=False,calendar_start
             lookup={r['branch_id']:r['branch'] for r in directory}
             if any(lookup.get(r['branch_id'])!=r['branch'] for r in deals):
                 raise ValueError('Несогласованный справочник филиалов')
+        calendar_end=calendar_start+timedelta(days=90)
+        if order_sink:
+            days=[date.fromisoformat(x['opened']) for x in leads]
+            days.extend(date.fromisoformat(d[k]) for d in deals for k in ('paid','delivered','cancelled') if d.get(k))
+            calendar_end=max([calendar_end,*days])
         if inject:deals[0]['lead_id']=-1
         opened={l['lead_id']:l['opened'] for l in leads}
         with db.transaction(),db.cursor() as c:
+            if order_sink:
+                order_sink(c,deals)
+                deals=[d for d in deals if not d.get('cancelled')]
             c.execute('TRUNCATE fact_deal,fact_lead,dim_day,dim_branch,dim_manager,dim_vehicle')
             c.execute("""INSERT INTO dim_day SELECT x::date,date_trunc('month',x)::date
-              FROM generate_series(%s::date,%s::date,interval '1 day') x""",(calendar_start,calendar_start+timedelta(days=90)))
+              FROM generate_series(%s::date,%s::date,interval '1 day') x""",(calendar_start,calendar_end))
             for table,cols in [('branch','branch_id branch'),('manager','manager_id manager'),('vehicle','vehicle_id model used')]:
                 source=directory if with_directory and table=='branch' else deals
                 values={tuple(r[k] for k in cols.split()) for r in source}

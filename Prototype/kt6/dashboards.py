@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 out=Path(__file__).parent
 ds={'type':'grafana-postgresql-datasource','uid':'iasmart'}
-def build(role):
+def build(role,orders=False):
     it=role=='duty'
     branch=role.startswith('salon')
     panels=[]
@@ -28,6 +28,9 @@ def build(role):
         variable('manager','Менеджер',"""SELECT 'Все' AS __text, '0' AS __value UNION ALL SELECT DISTINCT 'М'||manager_id,manager_id::text FROM fact_deal""")
         start="($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date"
         end="($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date"
+        if orders:
+            start=start.replace('UTC','Asia/Yekaterinburg')
+            end=end.replace('UTC','Asia/Yekaterinburg')
         bf="(${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring})"
         flt=bf+" AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring})"
         where=f" WHERE delivered BETWEEN {start} AND {end} AND {flt}"
@@ -42,6 +45,14 @@ def build(role):
             (SELECT l.channel,EXISTS(SELECT FROM fact_sale s WHERE s.lead_id=l.lead_id AND s.delivered BETWEEN l.opened AND l.opened+29) AS won FROM fact_lead l WHERE opened>={start} AND opened+29<={end} AND {bf.replace('branch_id','origin_id')}) t GROUP BY 1 ORDER BY avg(won::int) DESC""",11,12,13,8)
         else:
             add('Очередь на выдачу',f"""SELECT deal_id AS "Сделка",paid::text AS "Оплата",'М'||manager_id AS "Менеджер" FROM fact_deal WHERE paid<={end} AND (delivered IS NULL OR delivered>{end}) AND {flt} ORDER BY paid""",11,12,13,8)
+        if orders:
+            add('Заказы с сайта · по дате оформления',f"""SELECT deal_id AS "Договор",created::text AS "Дата",
+                branch AS "Филиал",'М'||manager_id AS "Менеджер",model AS "Автомобиль",net AS "Сумма, ₽",
+                CASE WHEN cancelled IS NOT NULL THEN 'Отменён' WHEN delivered IS NOT NULL THEN 'Выдан'
+                  WHEN paid IS NOT NULL THEN 'Оплачен' ELSE 'Новый' END AS "Статус",
+                paid::text AS "Оплата",delivered::text AS "Выдача",cancelled::text AS "Отмена"
+                FROM fact_order JOIN dim_branch USING(branch_id)
+                WHERE created BETWEEN {start} AND {end} AND {flt} ORDER BY deal_id DESC""",0,20,24,9)
     else:
         scope=' FROM etl_log WHERE $__timeFilter(finished_at)'
         for i,(title,expr,color) in enumerate([('Последний статус',"CASE (array_agg(status ORDER BY run_id DESC))[1] WHEN 'ok' THEN 1 WHEN 'error' THEN 0 END",'light-blue'),('Минут с успешной загрузки',"round(extract(epoch from now()-max(snapshot_at) FILTER(WHERE status='ok'))/60,1)",'purple'),('Успешные запуски',"count(*) FILTER(WHERE status='ok')",'green'),('Ошибки',"count(*) FILTER(WHERE status='error')",'orange')]):
@@ -51,7 +62,7 @@ def build(role):
         add('Причины отказов',"""SELECT detail AS "Тип ошибки",count(*) AS "Число" """+scope+" AND status='error' GROUP BY 1 ORDER BY 2 DESC",12,4,12,8)
         add('Журнал загрузок · время Екатеринбурга',"""SELECT run_id AS "Запуск",to_char(finished_at AT TIME ZONE 'Asia/Yekaterinburg','DD.MM.YYYY HH24:MI:SS') AS "Завершение",actor::text AS "Исполнитель",status AS "Статус",coalesce(detail,'—') AS "Ошибка" """+scope+' ORDER BY run_id DESC LIMIT 50',0,12,24,9)
     return dict(uid='ias-ops' if it else 'ias-sales',title='Контроль загрузок' if it else 'Продажи автосалонов',schemaVersion=39,version=1,editable=False,
-        timezone='utc',refresh='10s' if it else '',time={'from':'now-6h','to':'now'} if it else {'from':'2026-09-01T00:00:00Z','to':'2026-11-30T23:59:59Z'},
+        timezone='utc',refresh='10s' if it else '',time={'from':'now-6h','to':'now'} if it else {'from':'2026-09-01T00:00:00Z','to':'now' if orders else '2026-11-30T23:59:59Z'},
         tags=['ИАС','РИ-431056'],panels=panels,templating={'list':variables},annotations={'list':[]})
 if __name__=='__main__':
     for role in ['director','salon_1','duty']:
