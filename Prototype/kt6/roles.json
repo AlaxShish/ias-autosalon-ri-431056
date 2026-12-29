@@ -1,0 +1,35 @@
+[
+  {
+    "user": "director",
+    "role": "Viewer",
+    "datasource": "director",
+    "organizations": 1
+  },
+  {
+    "user": "duty",
+    "role": "Viewer",
+    "datasource": "duty",
+    "organizations": 1
+  },
+  {
+    "user": "salon_1",
+    "role": "Viewer",
+    "datasource": "salon_1",
+    "organizations": 1,
+    "foreign_rows": 0
+  },
+  {
+    "user": "salon_2",
+    "role": "Viewer",
+    "datasource": "salon_2",
+    "organizations": 1,
+    "foreign_rows": 0
+  },
+  {
+    "user": "salon_3",
+    "role": "Viewer",
+    "datasource": "salon_3",
+    "organizations": 1,
+    "foreign_rows": 0
+  }
+]

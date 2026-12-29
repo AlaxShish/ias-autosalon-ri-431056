@@ -1,0 +1,11 @@
+**
+!kt3/
+!kt3/*.py
+!kt3/*.sql
+!kt3/requirements.txt
+!kt5/
+!kt5/*.py
+!kt5/*.sql
+!kt6/
+!kt6/*.py
+!kt6/Dockerfile

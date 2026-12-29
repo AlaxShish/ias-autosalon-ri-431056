@@ -1,0 +1,30 @@
+name: ias-salon-demo
+services:
+  grafana:
+    image: grafana/grafana:13.4.0-ubuntu
+    ports:
+      - "127.0.0.1:3316:3316"
+    environment:
+      GF_SERVER_HTTP_PORT: "3316"
+      GF_SECURITY_ADMIN_PASSWORD: ${IAS_GF_PASSWORD:?Run kt6/compose_run.py}
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_DEFAULT_LANGUAGE: ru-RU
+      GF_DATABASE_WAL: "true"
+    tmpfs:
+      - /var/lib/grafana:uid=472,gid=0,mode=0750
+  stand:
+    build:
+      context: .
+      dockerfile: kt6/Dockerfile
+    network_mode: service:grafana
+    depends_on:
+      - grafana
+    environment:
+      IAS_CONTAINER: "1"
+      IAS_SMOKE: ${IAS_SMOKE:-0}
+      IAS_GF_PASSWORD: ${IAS_GF_PASSWORD:?Run kt6/compose_run.py}
+    stdin_open: true
+    tty: true

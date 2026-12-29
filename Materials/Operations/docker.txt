@@ -1,0 +1,74 @@
+﻿2026-12-28T14:45:17+05:00
+Debian 13.8
+Docker Engine 26.1.5+dfsg1
+Docker Compose version 2.26.1-4
+grafana/grafana@sha256:65d9af843625316b85b9cb89aad4c70f12db7238630a1cc7e66a20fc94205855
+sha256:60df0122cc636f5c0917b8d1a0249f20ab77ad580228c38a7c66dc9698615828
+P01 OK [401, 401, 401]
+P02 OK 401
+P03 OK 422
+P04 OK (206, 366723000)
+P05 OK {'other_rows': [0, 0, 0, 0], 'sales': 67, 'leads': 200}
+P06 OK {'other_rows': [0, 0, 0, 0], 'sales': 69, 'leads': 200}
+P07 OK {'other_rows': [0, 0, 0, 0], 'sales': 70, 'leads': 200}
+P08 OK 42501
+P09 OK 42501
+P10 OK 42501
+P11 OK 42501
+P12 OK 42501
+P13 OK 42501
+P14 OK (206, 366723000)
+P15 OK (206, 366723000)
+P16 OK [('loader', 'ok', None), ('loader', 'error', 'ForeignKeyViolation'), ('loader', 'error', 'ValueError'), ('loader', 'ok', None)]
+P17 OK (206, 366723000)
+P18 OK client_id, vin absent
+P19 OK 34
+Grafana 13.4.0
+director 206
+ duty 4
+ salon_1 67
+ salon_2 69
+ salon_3 70
+CHECK RLS: foreign rows = 0 for each salon
+CHECK North pending 11, website 24/58
+CHECK n 207 368223000 34 ok
+CHECK n 207 368223000 34 ok
+CHECK e 207 368223000 34 error
+CHECK retry 207 368223000 34 ok
+CHECK u 206 366723000 35 ok
+CHECK u 206 366723000 35 ok
+CHECK r 206 366723000 34 ok
+IAS_SMOKE_PASS
+stand-1 exited with code 0
+P01 OK [401, 401, 401]
+P02 OK 401
+P03 OK 422
+P04 OK (206, 366723000)
+P05 OK {'other_rows': [0, 0, 0, 0], 'sales': 67, 'leads': 200}
+P06 OK {'other_rows': [0, 0, 0, 0], 'sales': 69, 'leads': 200}
+P07 OK {'other_rows': [0, 0, 0, 0], 'sales': 70, 'leads': 200}
+P08 OK 42501
+P09 OK 42501
+P10 OK 42501
+P11 OK 42501
+P12 OK 42501
+P13 OK 42501
+P14 OK (206, 366723000)
+P15 OK (206, 366723000)
+P16 OK [('loader', 'ok', None), ('loader', 'error', 'ForeignKeyViolation'), ('loader', 'error', 'ValueError'), ('loader', 'ok', None)]
+P17 OK (206, 366723000)
+P18 OK client_id, vin absent
+P19 OK 34
+baseline [206, 366723000, Decimal('1780208.74'), 34]
+september [96, 169214000, Decimal('1762645.83'), 24]
+north [69, 122989000]
+north_m2 [35, 62457000]
+delivery [207, 368223000, 34]
+repeat [207, 368223000, 34]
+correct [206, 366723000, 35]
+repeat_correct [206, 366723000, 35]
+reset [206, 366723000, 34]
+RESTORE OK: 600 leads, 300 deals, 206 deliveries, 366723000 RUB, 34 pending, 9 policies
+All 13 tables match; restore seconds 2.604
+{'started': '2026-12-28T14:45:38.845122+05:00', 'status': 'late', 'published': '2026-12-28T14:45:45.406157+05:00', 'cutoff': '2026-12-27'}
+{"on_time_days": [], "longest_streak": 0, "NFR4": false}

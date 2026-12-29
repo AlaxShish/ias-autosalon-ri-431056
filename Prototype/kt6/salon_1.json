@@ -1,0 +1,457 @@
+{
+  "uid": "ias-sales",
+  "title": "Продажи автосалонов",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "utc",
+  "refresh": "",
+  "time": {
+    "from": "2026-09-01T00:00:00Z",
+    "to": "2026-11-30T23:59:59Z"
+  },
+  "tags": [
+    "ИАС",
+    "РИ-431056"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Выдано, шт.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT count(*) AS value FROM fact_sale WHERE delivered BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring})",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Продажи, ₽",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT coalesce(sum(net),0) AS value FROM fact_sale WHERE delivered BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring})",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Средний чек, ₽",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT round(avg(net),2) AS value FROM fact_sale WHERE delivered BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring})",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Ожидают выдачи на конец периода",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT count(*) AS value FROM fact_deal WHERE paid<=($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (delivered IS NULL OR delivered>($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date) AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring})",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Выдачи по неделям, шт.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 13,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT greatest(date_trunc('week',delivered::timestamp) AT TIME ZONE 'UTC',$__timeFrom()::timestamptz) AS \"time\",count(*) AS \"Выдачи\" FROM fact_sale WHERE delivered BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring}) GROUP BY 1 ORDER BY 1",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          },
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Результаты по филиалам",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 13,
+        "y": 4,
+        "w": 11,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT branch AS \"Филиал\",count(*) AS \"Выдачи\",sum(net) AS \"Сумма, ₽\",round(avg(net),2)::text AS \"Чек, ₽\" FROM fact_sale JOIN dim_branch USING(branch_id) WHERE delivered BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring}) GROUP BY 1 ORDER BY 3 DESC",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Менеджеры по объёму продаж",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 11,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT 'М'||manager_id AS \"Менеджер\",count(*) AS \"Выдачи\",sum(net) AS \"Сумма, ₽\" FROM fact_sale WHERE delivered BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring}) GROUP BY 1 ORDER BY 3 DESC",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Очередь на выдачу",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "iasmart"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 12,
+        "w": 13,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT deal_id AS \"Сделка\",paid::text AS \"Оплата\",'М'||manager_id AS \"Менеджер\" FROM fact_deal WHERE paid<=($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND (delivered IS NULL OR delivered>($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date) AND (${branch:sqlstring}='0' OR branch_id::text=${branch:sqlstring}) AND (${manager:sqlstring}='0' OR manager_id::text=${manager:sqlstring}) ORDER BY paid",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "iasmart"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "branch",
+        "label": "Филиал",
+        "query": "SELECT 'Все' AS __text, '0' AS __value UNION ALL SELECT branch,branch_id::text FROM dim_branch",
+        "definition": "SELECT 'Все' AS __text, '0' AS __value UNION ALL SELECT branch,branch_id::text FROM dim_branch",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "iasmart"
+        },
+        "refresh": 1,
+        "multi": false,
+        "options": [],
+        "current": {
+          "text": "Все",
+          "value": "0"
+        }
+      },
+      {
+        "type": "query",
+        "name": "manager",
+        "label": "Менеджер",
+        "query": "SELECT 'Все' AS __text, '0' AS __value UNION ALL SELECT DISTINCT 'М'||manager_id,manager_id::text FROM fact_deal",
+        "definition": "SELECT 'Все' AS __text, '0' AS __value UNION ALL SELECT DISTINCT 'М'||manager_id,manager_id::text FROM fact_deal",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "iasmart"
+        },
+        "refresh": 1,
+        "multi": false,
+        "options": [],
+        "current": {
+          "text": "Все",
+          "value": "0"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  }
+}
