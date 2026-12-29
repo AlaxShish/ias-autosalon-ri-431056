@@ -1,0 +1,91 @@
+{
+  "properties": {
+    "deal_id": {
+      "title": "Deal Id",
+      "type": "integer"
+    },
+    "lead_id": {
+      "title": "Lead Id",
+      "type": "integer"
+    },
+    "branch": {
+      "title": "Branch",
+      "type": "string"
+    },
+    "branch_id": {
+      "title": "Branch Id",
+      "type": "integer"
+    },
+    "manager_id": {
+      "title": "Manager Id",
+      "type": "integer"
+    },
+    "vehicle_id": {
+      "title": "Vehicle Id",
+      "type": "integer"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "used": {
+      "title": "Used",
+      "type": "boolean"
+    },
+    "manager": {
+      "title": "Manager",
+      "type": "string"
+    },
+    "paid": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Paid"
+    },
+    "delivered": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Delivered"
+    },
+    "price": {
+      "exclusiveMinimum": 0,
+      "title": "Price",
+      "type": "integer"
+    },
+    "discount": {
+      "minimum": 0,
+      "title": "Discount",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "deal_id",
+    "lead_id",
+    "branch",
+    "branch_id",
+    "manager_id",
+    "vehicle_id",
+    "model",
+    "used",
+    "manager",
+    "paid",
+    "delivered",
+    "price",
+    "discount"
+  ],
+  "title": "Deal",
+  "type": "object"
+}

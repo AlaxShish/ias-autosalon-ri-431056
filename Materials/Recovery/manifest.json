@@ -1,0 +1,79 @@
+{
+  "utc": "2026-12-28T09:39:35.695907+00:00",
+  "postgres": 170005,
+  "tables": {
+    "crm.client": [
+      400,
+      "583c011e5832b6446e49bd0bd7b02d717fc535627f6a60147eda79788f57bb93"
+    ],
+    "crm.lead": [
+      600,
+      "d8e36f4dfa29c52a231ceae7477ea548c74d4fabe247578d025d4d1450bb81fa"
+    ],
+    "sales.branch": [
+      3,
+      "38592fc7f003322dcba97adb8dd59429d016fa65bad0b37682b4f2f7a7a5e580"
+    ],
+    "sales.deal": [
+      300,
+      "a4c230bdaaa6b0bc2e426b33df5278f32852c1f03dadd86cee5007ea9d06ec96"
+    ],
+    "sales.manager": [
+      6,
+      "8b19759e20946e97cff19074ced58cd43c58c39024a8ac3f60e20d8fe90d88ab"
+    ],
+    "sales.vehicle": [
+      300,
+      "ec51141145416470cb31e9708f6ed0c534e3b1f0abe950cb7c05c62eb212f2bc"
+    ],
+    "mart.dim_branch": [
+      3,
+      "38592fc7f003322dcba97adb8dd59429d016fa65bad0b37682b4f2f7a7a5e580"
+    ],
+    "mart.dim_day": [
+      91,
+      "2cfe4d94780a17908ecd88ea9ef2fdc5ee813cf5ad1cda3b36de43fbae777258"
+    ],
+    "mart.dim_manager": [
+      6,
+      "8b19759e20946e97cff19074ced58cd43c58c39024a8ac3f60e20d8fe90d88ab"
+    ],
+    "mart.dim_vehicle": [
+      300,
+      "792ca8e91567398a3488734adcb6b6522eb5feb7dff3e072c37636c314aeb933"
+    ],
+    "mart.etl_log": [
+      4,
+      "1af3fa2fdc601d020a548264b2a66705c4342b5680921e5eb52f5d041b8bd485"
+    ],
+    "mart.fact_deal": [
+      300,
+      "b8c0cd0facb70601acfcb8f4a986394b2b228f91d65d2b44e5e0a7777a952c51"
+    ],
+    "mart.fact_lead": [
+      600,
+      "2f135b28105ed4d84b1f782a759c4f7b35ac07c796407a1db66088fdb4e41912"
+    ]
+  },
+  "files": {
+    "crm": "acc9c620c96ac5d302456273bdfe0b1a8283ecd7511cd0eaa95aeb16c395ea30",
+    "sales": "3d647b1f670f0fc2fb6a50b34f123e48bbdeaf40ecce6f63d2bc895b8ebeb368",
+    "mart": "3f75643cec2bbda5af4998348cef679f3a9fbab9654fcdbe59b7a58803a5ec1a"
+  },
+  "backup_seconds": 0.828,
+  "checked": {
+    "leads": 600,
+    "deals": 300,
+    "delivered": 206,
+    "revenue": 366723000,
+    "pending": 34,
+    "salons": [
+      67,
+      69,
+      70
+    ],
+    "policies": 9,
+    "log": 4
+  },
+  "restore_seconds": 10.656
+}

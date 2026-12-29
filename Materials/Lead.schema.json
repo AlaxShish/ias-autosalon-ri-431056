@@ -1,0 +1,29 @@
+{
+  "properties": {
+    "lead_id": {
+      "title": "Lead Id",
+      "type": "integer"
+    },
+    "opened": {
+      "format": "date",
+      "title": "Opened",
+      "type": "string"
+    },
+    "channel": {
+      "title": "Channel",
+      "type": "string"
+    },
+    "origin_id": {
+      "title": "Origin Id",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "lead_id",
+    "opened",
+    "channel",
+    "origin_id"
+  ],
+  "title": "Lead",
+  "type": "object"
+}

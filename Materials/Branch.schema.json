@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "branch_id": {
+      "title": "Branch Id",
+      "type": "integer"
+    },
+    "branch": {
+      "title": "Branch",
+      "type": "string"
+    }
+  },
+  "required": [
+    "branch_id",
+    "branch"
+  ],
+  "title": "Branch",
+  "type": "object"
+}
