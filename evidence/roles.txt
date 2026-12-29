@@ -1,0 +1,6 @@
+director [206, 366723000] OK
+duty [8] OK
+salon_1 [67, 118837000] OK
+salon_2 [69, 122989000] OK
+salon_3 [70, 124897000] OK
+IAS_SHARED_PASS

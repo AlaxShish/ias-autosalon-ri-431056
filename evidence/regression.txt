@@ -1,0 +1,25 @@
+P01 OK [401, 401, 401]
+P02 OK 401
+P03 OK 422
+P04 OK (206, 366723000)
+P05 OK {'other_rows': [0, 0, 0, 0], 'sales': 67, 'leads': 200}
+P06 OK {'other_rows': [0, 0, 0, 0], 'sales': 69, 'leads': 200}
+P07 OK {'other_rows': [0, 0, 0, 0], 'sales': 70, 'leads': 200}
+P08 OK 42501
+P09 OK 42501
+P10 OK 42501
+P11 OK 42501
+P12 OK 42501
+P13 OK 42501
+P14 OK (206, 366723000)
+P15 OK (206, 366723000)
+P16 OK [('loader', 'ok', None), ('loader', 'error', 'ForeignKeyViolation'), ('loader', 'error', 'ValueError'), ('loader', 'ok', None)]
+P17 OK (206, 366723000)
+P18 OK client_id, vin absent
+P19 OK 34
+P20 OK 3
+P21 OK no further Sales requests
+Контрольная пауза 30 с
+P22 OK (206, 366723000)
+P23 OK [('loader', 'ok', None), ('loader', 'error', 'RuntimeError'), ('loader', 'error', 'HTTPError')]
+P24 OK 42501
