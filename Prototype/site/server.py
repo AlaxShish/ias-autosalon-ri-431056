@@ -131,7 +131,8 @@ def launch(admin,passwords,publish,totals,handover,gf,accounts):
             seen={i:(p,d,c) for i,p,d,c in rows('SELECT deal_id,paid,delivered,cancelled FROM fact_order')}
             for item in items:
                 item['published']=seen.get(item['id'])==(item['paid'],item['delivered'],item['cancelled'])
-            return dict(deals=deals,branches=branches,leads=leads,orders=items,today=orders.today())
+            stock=orders.inventory.listing(store.connect,orders.scope(user))
+            return dict(deals=deals,branches=branches,leads=leads,orders=items,today=orders.today(),stock=stock)
 
     @app.post('/api/demo/{action}')
     def demo(action:Literal['n','u','r','retry','error'],user=Depends(director)):

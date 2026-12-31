@@ -7,13 +7,9 @@ from pydantic import BaseModel, Field, ConfigDict
 import logging
 import test_kt5 as lab
 
-CATALOG = {
-    'LADA': {'Granta': 990000, 'Vesta': 1650000, 'Niva Travel': 1480000},
-    'Haval': {'Jolion': 2350000, 'F7': 3150000},
-    'Chery': {'Tiggo 4': 2250000, 'Tiggo 7 Pro Max': 2990000},
-    'Toyota': {'Camry': 3850000, 'RAV4': 4100000},
-    'Kia': {'Rio': 1550000, 'Sportage': 3200000},
-}
+import inventory
+from inventory import CATALOG
+
 def today():
     return datetime.now(timezone(timedelta(hours=5))).date()
 
@@ -26,6 +22,7 @@ class Contract(BaseModel):
     branch: int=Field(ge=1,le=3)
     manager: int=Field(ge=1,le=6)
     channel: Literal['Сайт','Салон','Приложение']
+    vehicle_id: int=Field(ge=0,le=2147483647,strict=True)
     brand: str
     model: str
     used: bool
@@ -48,7 +45,8 @@ def migrate(connect):
            deal_id int REFERENCES web_order, actor text NOT NULL, action text NOT NULL,
            at timestamptz NOT NULL DEFAULT clock_timestamp());
         CREATE OR REPLACE VIEW api AS
-           SELECT d.*,branch,manager,model,used,w.created,w.cancelled
+           SELECT d.deal_id,d.lead_id,d.branch_id,d.manager_id,d.vehicle_id,d.paid,d.delivered,
+                  d.price,d.discount,branch,manager,model,used,w.created,w.cancelled
            FROM deal d JOIN branch USING(branch_id) JOIN manager USING(manager_id)
            JOIN vehicle USING(vehicle_id) LEFT JOIN web_order w USING(deal_id);
         """)
@@ -68,6 +66,8 @@ def migrate(connect):
         GRANT INSERT, TRUNCATE ON fact_order TO loader;
         """)
 
+    inventory.migrate(connect)
+
 def sync_crm(connect):
     # Запись в Sales и задание на отправку в CRM фиксируются одной транзакцией.
     with connect('sales') as sales:
@@ -80,12 +80,13 @@ def sync_crm(connect):
                 crm.execute('INSERT INTO lead VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',(n,c,opened,channel,b))
         sales.execute('UPDATE web_order SET synced=true WHERE deal_id=ANY(%s)',([x[0] for x in pending],))
 
-def save_orders(cur,deals):
+def save_orders(cur,deals,cars):
+    inventory.save(cur,cars)
     cur.execute('TRUNCATE fact_order')
     for d in deals:
         if d.get('created'):
             cur.execute("""INSERT INTO fact_order VALUES (%(deal_id)s,%(branch_id)s,%(manager_id)s,
-              %(model)s,%(created)s,%(paid)s,%(delivered)s,%(cancelled)s,%(price)s-%(discount)s)""",d)
+              %(model)s,%(created)s,%(paid)s,%(delivered)s,%(cancelled)s,%(price)s-%(discount)s,%(vehicle_id)s)""",d)
 
 def scope(user):
     if user=='director':return 0
@@ -96,7 +97,7 @@ def listing(connect,user):
     b=scope(user)
     with connect('sales') as db:
         with db.cursor(row_factory=lab.s.dict_row) as cur:
-            return cur.execute("""SELECT deal_id AS id, branch_id AS branch, manager_id AS manager,
+            return cur.execute("""SELECT deal_id AS id, branch_id AS branch, manager_id AS manager,vehicle_id,
               model,used,created,paid,delivered,cancelled,price,discount,client_id AS client,
               full_name AS name,phone,channel,synced FROM web_order JOIN deal USING(deal_id)
               JOIN vehicle USING(vehicle_id) WHERE (%s=0 OR branch_id=%s) ORDER BY deal_id DESC""",(b,b)).fetchall()
@@ -110,6 +111,16 @@ def register(app,connect,publish,lock,current):
             logging.exception('Ошибка публикации заказа %s',n)
             return dict(id=n,published=False)
 
+    @app.get('/api/stock')
+    def stock(user=Depends(current)):
+        with lock:
+            return dict(cars=inventory.listing(connect,scope(user)),catalog=CATALOG)
+
+    @app.post('/api/stock')
+    def receive(car:inventory.Receipt,user=Depends(current)):
+        with lock:
+            return notify(inventory.receive(connect,scope(user),car))
+
     @app.get('/api/customers')
     def customers(user=Depends(current)):
         b=scope(user)
@@ -117,7 +128,7 @@ def register(app,connect,publish,lock,current):
             clients=db.execute("""SELECT client_id,full_name FROM client c WHERE %s=0 OR
                 EXISTS(SELECT FROM lead WHERE client_id=c.client_id AND origin_id=%s)
                 ORDER BY client_id DESC""",(b,b)).fetchall()
-            return dict(clients=clients,catalog=CATALOG)
+            return dict(clients=clients,catalog=CATALOG,cars=inventory.listing(connect,b))
 
     @app.post('/api/orders')
     def create(order:Contract,user=Depends(current)):
@@ -137,6 +148,7 @@ def register(app,connect,publish,lock,current):
                     if old[1]!=user:raise HTTPException(409)
                     n=old[0]
                 else:
+                    inventory.choose(db,order)
                     n=db.execute("SELECT nextval('web_id')").fetchone()[0]
                     cid=order.client
                     name,tel=order.name,order.phone
@@ -147,8 +159,9 @@ def register(app,connect,publish,lock,current):
                                 (%s=0 OR EXISTS(SELECT FROM lead WHERE client_id=c.client_id AND origin_id=%s))""",(cid,b,b)).fetchone()
                             if not client:raise HTTPException(404,'Клиент недоступен.')
                             name,tel=client
-                    db.execute('INSERT INTO vehicle VALUES (%s,%s,%s,%s)',(n,f'WEB{n:014d}',order.brand+' '+order.model,order.used))
-                    db.execute('INSERT INTO deal VALUES (%s,%s,%s,%s,%s,NULL,NULL,%s,%s)',(n,n,order.branch,order.manager,n,order.price,order.discount))
+                    db.execute('''INSERT INTO deal(deal_id,lead_id,branch_id,manager_id,vehicle_id,price,discount)
+                                  VALUES (%s,%s,%s,%s,%s,%s,%s)''',
+                               (n,n,order.branch,order.manager,order.vehicle_id,order.price,order.discount))
                     db.execute("""INSERT INTO web_order(deal_id,request_id,client_id,full_name,phone,channel,created,author)
                         VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",(n,order.key,cid,name,tel,order.channel,today(),user))
                     db.execute("INSERT INTO order_event(deal_id,actor,action) VALUES (%s,%s,'create')",(n,user))
@@ -178,6 +191,7 @@ class WebDeal(lab.s.Deal):
     cancelled: lab.s.date|None
 
 def pending(connect):
+    if inventory.pending(connect):return True
     with connect('sales') as db:
         source=db.execute('SELECT deal_id,paid,delivered,cancelled FROM web_order JOIN deal USING(deal_id) ORDER BY deal_id').fetchall()
     with connect('mart') as db:

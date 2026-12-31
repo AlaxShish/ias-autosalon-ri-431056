@@ -1,0 +1,23 @@
+Order API and Grafana
+Inventory 10066 Р001КМ196 available OK
+Inventory 10066 Р001КМ196 reserved OK
+Grafana status 1 and RLS OK
+Grafana status 2 and RLS OK
+Inventory 10066 Р001КМ196 paid OK
+Grafana status 3 and RLS OK
+Inventory 10066 Р001КМ196 delivered OK
+Grafana status 4 and RLS OK
+Inventory 10068 Р002КМ196 available OK
+Grafana status 4 and RLS OK
+Inventory 10068 Р002КМ196 available OK
+IAS_ORDERS_PASS
+
+After restart
+Available by branch [(1, 22), (2, 23), (3, 22)]
+Stock by status {'available': 67, 'delivered': 207, 'paid': 34, 'reserved': 60}
+IAS_STOCK_RESTART_PASS
+
+Browser, salon_2, width 390
+DUPLICATE_REJECTED
+MOBILE_RECEIPT_OK
+DEALS_QUEUE_OK

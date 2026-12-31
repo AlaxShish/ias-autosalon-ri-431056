@@ -48,6 +48,12 @@ def run(demo=None, daily=None, store=None):
             store.connect=connect
         crm=s.service(source,'crm',s.Lead)
         sales=s.service(source,'sales',orders.WebDeal if store else s.Deal)
+        if store:
+            @sales.get('/v2/stock',response_model=list[orders.inventory.Car])
+            def stock(offset:int=s.Query(0,ge=0),limit:int=s.Query(100,ge=1,le=100)):
+                with source('sales') as conn,conn.cursor(row_factory=s.dict_row) as cur:
+                    return cur.execute('SELECT * FROM stock_api ORDER BY vehicle_id LIMIT %s OFFSET %s',(limit,offset)).fetchall()
+
         @sales.get('/v2/branches',response_model=list[s.Branch])
         def branches(offset:int=s.Query(0,ge=0),limit:int=s.Query(100,ge=1,le=100)):
             with source('sales') as conn,conn.cursor(row_factory=s.dict_row) as cur:
@@ -93,12 +99,14 @@ def run(demo=None, daily=None, store=None):
                 base=url.split('/v',1)[0]
                 return fetch(url,keys[base],offset=offset,limit=100)
         clients={model:Client() for model in (s.Lead,s.Deal,s.Branch)}
+        if store:clients[orders.inventory.Car]=Client()
         def reader(url,model):return s.read(url,model,clients[model])
         loader=session('loader');director=session('director');duty=session('duty')
         def publish(reader=reader,inject=False):
             if store:orders.sync_crm(connect)
             s.publish(loader,urls,reader=reader,inject=inject,with_directory=True,
-                      order_sink=orders.save_orders if store else None)
+                      order_sink=orders.save_orders if store else None,
+                      stock_model=orders.inventory.Car if store else None)
         def totals():return director.execute('SELECT count(*),sum(net) FROM fact_sale').fetchone()
         if store:
             if store.fresh:

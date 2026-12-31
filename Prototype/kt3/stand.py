@@ -124,7 +124,7 @@ def service(connect,name,model):
             return cur.execute('SELECT * FROM api ORDER BY 1 LIMIT %s OFFSET %s',(limit,offset)).fetchall()
     return app
 
-def publish(db,urls,inject=False,reader=read,with_directory=False,calendar_start=date(2026,9,1),order_sink=None):
+def publish(db,urls,inject=False,reader=read,with_directory=False,calendar_start=date(2026,9,1),order_sink=None,stock_model=None):
     started=datetime.now(timezone.utc)
     try:
         leads=reader(urls[0]+'/v1/crm',Lead)
@@ -136,6 +136,10 @@ def publish(db,urls,inject=False,reader=read,with_directory=False,calendar_start
                 raise ValueError('Несогласованный справочник филиалов')
         calendar_end=calendar_start+timedelta(days=90)
         if order_sink:
+            cars=reader(urls[1]+'/v2/stock',stock_model)
+            active={d['vehicle_id']:(d['deal_id'],d['branch_id']) for d in deals if not d.get('cancelled')}
+            linked={v['vehicle_id']:(v['deal_id'],v['branch_id']) for v in cars if v['deal_id'] is not None}
+            if active!=linked:raise ValueError('Остатки салонов не совпадают с договорами')
             days=[date.fromisoformat(x['opened']) for x in leads]
             days.extend(date.fromisoformat(d[k]) for d in deals for k in ('paid','delivered','cancelled') if d.get(k))
             calendar_end=max([calendar_end,*days])
@@ -143,7 +147,7 @@ def publish(db,urls,inject=False,reader=read,with_directory=False,calendar_start
         opened={l['lead_id']:l['opened'] for l in leads}
         with db.transaction(),db.cursor() as c:
             if order_sink:
-                order_sink(c,deals)
+                order_sink(c,deals,cars)
                 deals=[d for d in deals if not d.get('cancelled')]
             c.execute('TRUNCATE fact_deal,fact_lead,dim_day,dim_branch,dim_manager,dim_vehicle')
             c.execute("""INSERT INTO dim_day SELECT x::date,date_trunc('month',x)::date

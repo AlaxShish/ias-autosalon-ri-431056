@@ -46,13 +46,17 @@ def build(role,orders=False):
         else:
             add('Очередь на выдачу',f"""SELECT deal_id AS "Сделка",paid::text AS "Оплата",'М'||manager_id AS "Менеджер" FROM fact_deal WHERE paid<={end} AND (delivered IS NULL OR delivered>{end}) AND {flt} ORDER BY paid""",11,12,13,8)
         if orders:
-            add('Заказы с сайта · по дате оформления',f"""SELECT deal_id AS "Договор",created::text AS "Дата",
-                branch AS "Филиал",'М'||manager_id AS "Менеджер",model AS "Автомобиль",net AS "Сумма, ₽",
+            add('Заказы с сайта · по дате оформления',f"""SELECT o.deal_id AS "Договор",created::text AS "Дата",
+                branch AS "Филиал",s.plate AS "Номер",o.model AS "Автомобиль",net AS "Сумма, ₽",'М'||manager_id AS "Менеджер",
                 CASE WHEN cancelled IS NOT NULL THEN 'Отменён' WHEN delivered IS NOT NULL THEN 'Выдан'
                   WHEN paid IS NOT NULL THEN 'Оплачен' ELSE 'Новый' END AS "Статус",
                 paid::text AS "Оплата",delivered::text AS "Выдача",cancelled::text AS "Отмена"
-                FROM fact_order JOIN dim_branch USING(branch_id)
-                WHERE created BETWEEN {start} AND {end} AND {flt} ORDER BY deal_id DESC""",0,20,24,9)
+                FROM fact_order o JOIN dim_branch USING(branch_id) JOIN (SELECT vehicle_id,plate FROM stock) s USING(vehicle_id)
+                WHERE created BETWEEN {start} AND {end} AND {flt} ORDER BY o.deal_id DESC""",0,20,24,9)
+            add('В наличии · свободные автомобили сейчас',f"""SELECT brand AS "Марка",model AS "Модель",
+                plate AS "Номер",branch AS "Салон",CASE WHEN used THEN 'С пробегом' ELSE 'Новый' END AS "Состояние",
+                price AS "Цена, ₽" FROM stock JOIN dim_branch USING(branch_id)
+                WHERE status='available' AND {bf} ORDER BY branch,brand,model,plate""",0,29,24,10)
     else:
         scope=' FROM etl_log WHERE $__timeFilter(finished_at)'
         for i,(title,expr,color) in enumerate([('Последний статус',"CASE (array_agg(status ORDER BY run_id DESC))[1] WHEN 'ok' THEN 1 WHEN 'error' THEN 0 END",'light-blue'),('Минут с успешной загрузки',"round(extract(epoch from now()-max(snapshot_at) FILTER(WHERE status='ok'))/60,1)",'purple'),('Успешные запуски',"count(*) FILTER(WHERE status='ok')",'green'),('Ошибки',"count(*) FILTER(WHERE status='error')",'orange')]):

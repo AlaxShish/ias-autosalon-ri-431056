@@ -158,13 +158,24 @@ def grafana(admin,passwords,keys):
                 call('dashboards/db',{'dashboard':model,'overwrite':False},org)
             elif user!='duty':
                 previous=call('dashboards/uid/'+model['uid'],org=org)['dashboard']
-                if not any('fact_order' in target.get('rawSql','') for panel in previous['panels'] for target in panel.get('targets',[])):
-                    previous['time']=model['time']
-                    previous['refresh']='10s'
-                    for panel in previous['panels']:
-                        for target in panel.get('targets',[]):
-                            target['rawSql']=target.get('rawSql','').replace("::timestamptz AT TIME ZONE 'UTC'", "::timestamptz AT TIME ZONE 'Asia/Yekaterinburg'")
-                    previous['panels'].append(model['panels'][-1])
+                def has(panel,table):
+                    return any(table in t.get('rawSql','') for t in panel.get('targets',[]))
+                panels=previous['panels']
+                if not any(has(p,'FROM stock JOIN') for p in panels):
+                    if not any(has(p,'fact_order') for p in panels):
+                        previous['time']=model['time']
+                        previous['refresh']='10s'
+                        for panel in panels:
+                            for target in panel.get('targets',[]):
+                                target['rawSql']=target.get('rawSql','').replace("::timestamptz AT TIME ZONE 'UTC'", "::timestamptz AT TIME ZONE 'Asia/Yekaterinburg'")
+                        panels.append(model['panels'][-2])
+                    else:
+                        for panel in panels:
+                            if has(panel,'fact_order'):panel['targets']=model['panels'][-2]['targets']
+                    new=model['panels'][-1]
+                    new['id']=max(p['id'] for p in panels)+1
+                    new['gridPos']['y']=max(p['gridPos']['y']+p['gridPos']['h'] for p in panels)
+                    panels.append(new)
                     call('dashboards/db',{'dashboard':previous,'overwrite':True},org)
             profiles[user]=dict(id=uid,org=org,path='/d/'+model['uid']+'/ias?orgId='+str(org))
 
